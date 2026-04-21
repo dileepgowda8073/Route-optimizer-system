@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Route Optimization System | DAA Project</title>
+  <meta name="description" content="Advanced multi-algorithm route optimization system using Dijkstra, MST, TSP and Max-Flow algorithms for delivery planning." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ═══════════════ HEADER ═══════════════ -->
+  <header id="header">
+    <div class="header-brand">
+      <div class="header-icon">🗺️</div>
+      <div>
+        <div class="header-title">Route Optimization System</div>
+        <div class="header-subtitle">Multi-Algorithm Delivery Planner · DAA Project</div>
+      </div>
+    </div>
+
+    <div class="header-badges">
+      <span class="badge badge-dijkstra">Dijkstra</span>
+      <span class="badge badge-tsp">TSP</span>
+      <span class="badge badge-mst">MST</span>
+      <span class="badge badge-maxflow">Max-Flow</span>
+    </div>
+
+    <div class="header-status">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Connecting to API…</span>
+    </div>
+  </header>
+
+  <!-- ═══════════════ SIDEBAR ═══════════════ -->
+  <aside id="sidebar">
+
+    <!-- Algorithm selector -->
+    <div class="sidebar-section">
+      <div class="section-label">Select Algorithm</div>
+      <div class="algo-tabs">
+        <button class="algo-tab" id="tab-dijkstra"  onclick="selectAlgo('dijkstra')">🔵 Dijkstra</button>
+        <button class="algo-tab" id="tab-tsp"       onclick="selectAlgo('tsp')">🟢 TSP Route</button>
+        <button class="algo-tab" id="tab-mst"       onclick="selectAlgo('mst')">🟡 Min. Network</button>
+        <button class="algo-tab" id="tab-maxflow"   onclick="selectAlgo('maxflow')">🔴 Max Flow</button>
+        <button class="algo-tab" id="tab-optimize"  onclick="selectAlgo('optimize')">⚡ Full Report</button>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="sidebar-section" id="control-panel">
+      <div class="section-label">Parameters</div>
+
+      <!-- Source node (used by Dijkstra, MaxFlow, Optimize) -->
+      <div class="form-group" id="source-group">
+        <label class="form-label" for="sel-source">Source / Warehouse</label>
+        <select class="form-select" id="sel-source"></select>
+      </div>
+
+      <!-- Target node (used by Dijkstra, MaxFlow) -->
+      <div class="form-group" id="target-group">
+        <label class="form-label" for="sel-target">Destination City</label>
+        <select class="form-select" id="sel-target"></select>
+      </div>
+
+      <!-- TSP start -->
+      <div class="form-group" id="start-group" style="display:none">
+        <label class="form-label" for="sel-start">Start Warehouse</label>
+        <select class="form-select" id="sel-start"></select>
+      </div>
+
+      <!-- TSP delivery stops -->
+      <div class="form-group" id="stops-group">
+        <label class="form-label">Delivery Stops
+          <span style="color:var(--text-muted); font-weight:400">(click to toggle)</span>
+        </label>
+        <div class="stops-grid" id="stops-grid"></div>
+      </div>
+
+      <!-- Run button -->
+      <button class="btn-run btn-dijkstra" id="btn-run" onclick="runAlgorithm()">
+        🔵 Run Dijkstra
+      </button>
+    </div>
+
+    <!-- Legend -->
+    <div class="sidebar-section">
+      <div class="section-label">Graph Legend</div>
+      <div class="legend-list">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#c77dff"></div>
+          Warehouse (Source)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#8b9bbf"></div>
+          Delivery City
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#4f9eff; border-radius:2px; width:18px; height:4px"></div>
+          Dijkstra Path
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#00e57a; border-radius:2px; width:18px; height:4px"></div>
+          TSP Route
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#ffd166; border-radius:2px; width:18px; height:4px"></div>
+          MST Edges
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#ff4f6e; border-radius:2px; width:18px; height:4px"></div>
+          Max-Flow Edges
+        </div>
+      </div>
+    </div>
+
+    <!-- Graph stats -->
+    <div class="sidebar-section">
+      <div class="section-label">Graph Info</div>
+      <div class="metric-row">
+        <span class="metric-label">Cities (Nodes)</span>
+        <span class="metric-value" style="color:var(--dijkstra)">20</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Roads (Edges)</span>
+        <span class="metric-value" style="color:var(--tsp)">35</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label">Warehouses</span>
+        <span class="metric-value" style="color:var(--optimize)">3</span>
+      </div>
+      <div class="metric-row" style="border:none">
+        <span class="metric-label">Max Capacity</span>
+        <span class="metric-value" style="color:var(--maxflow)">800 t/d</span>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ═══════════════ CANVAS ═══════════════ -->
+  <main id="canvas-area">
+    <canvas id="graph-canvas"></canvas>
+
+    <!-- Toolbar -->
+    <div class="canvas-toolbar">
+      <button class="toolbar-btn active" id="btn-show-all" onclick="setView('all')">All Edges</button>
+      <button class="toolbar-btn" id="btn-show-result" onclick="setView('result')">Result Only</button>
+      <button class="toolbar-btn" onclick="resetView()">↺ Reset View</button>
+      <button class="toolbar-btn" onclick="animateResult()">▶ Animate</button>
+    </div>
+
+    <!-- Loading overlay -->
+    <div id="loading-overlay">
+      <div class="spinner"></div>
+      <div class="loading-text" id="loading-text">Running algorithm…</div>
+    </div>
+  </main>
+
+  <!-- ═══════════════ RESULTS ═══════════════ -->
+  <aside id="results">
+    <div class="results-header">Analysis Results</div>
+    <div id="results-body">
+      <div class="results-empty">
+        <div class="results-empty-icon">📊</div>
+        <div>Select an algorithm and click Run to see results here.</div>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
